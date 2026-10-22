@@ -103,6 +103,7 @@ alias nmux='tmux new -A -s $(basename $(pwd) | tr . _)'
 case "$OSTYPE" in
   darwin*)
     alias localip='ifconfig | grep -oE "([0-9]{1,3}\.){3}[0-9]{1,3}"'
+    alias macossync='rsync -av --exclude="._*" --exclude=".DS_Store" --exclude=".AppleDouble/" --exclude=".Spotlight-V100/" --exclude=".Trashes/"'
     flushDNS() { sudo killall -HUP mDNSResponder; }
     ;;
   linux*)
