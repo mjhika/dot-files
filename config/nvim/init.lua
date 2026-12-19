@@ -601,6 +601,8 @@ do
 		"jq",
 		"stylua",
 		"prettierd",
+		-- mdview needs the prettier CLI: prettierd takes no --prose-wrap option
+		"prettier",
 	})
 
 	require("mason-tool-installer").setup({ ensure_installed = ensure_installed })
@@ -804,6 +806,13 @@ do
 			end
 		end,
 	})
+end
+
+-- (Section 10: Markdown reading view) ----------------------------------------
+-- A read-only copy with prose wrapped at a fixed width and tables kept on one
+-- line. See lua/mdview.lua. Keys: <localleader>r (" mr"), 120<localleader>r.
+do
+	require("mdview").setup({ width = 80 })
 end
 
 -- The line beneath this is called `modeline`. See `:help modeline`
