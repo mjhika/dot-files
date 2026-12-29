@@ -98,7 +98,7 @@ alias tre="tree -I node_modules -I .cpcache -I .cache -I .git -I deps -I ebin"
 alias lg="lazygit"
 
 # new tmux session named for the current directory
-alias nmux='tmux new -A -s $(basename $(pwd) | tr . _)'
+# alias nmux='tmux new -A -s $(basename "$PWD" | tr -cs "[:alnum:]\n" "_")'
 
 case "$OSTYPE" in
   darwin*)
@@ -191,4 +191,16 @@ add_github_keys() {
 
   command -v restorecon >/dev/null && $priv_cmd restorecon -R "/home/$username/.ssh"
   return 0
+}
+
+nmux() {
+  local name="${PWD##*/}"
+  [ -n "$name" ] || name=root
+  name="${name//[.:]/_}"
+  if [ -n "$TMUX" ]; then
+    tmux has-session -t "=$name" 2>/dev/null || tmux new-session -d -s "$name"
+    tmux switch-client -t "=$name"
+  else
+    tmux new-session -A -s "$name"
+  fi
 }
