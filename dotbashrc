@@ -190,3 +190,7 @@ nmux() {
   fi
 }
 
+# machine-specific settings, not tracked in git
+if [ -f ~/.bashrc.local ]; then
+  . ~/.bashrc.local
+fi

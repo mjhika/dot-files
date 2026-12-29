@@ -204,3 +204,8 @@ nmux() {
     tmux new-session -A -s "$name"
   fi
 }
+
+# machine-specific settings, not tracked in git
+if [ -f ~/.zshrc.local ]; then
+  . ~/.zshrc.local
+fi
