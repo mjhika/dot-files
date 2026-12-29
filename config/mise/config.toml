@@ -53,6 +53,7 @@ pi = "latest"
 "dnf:gcc-c++" = "latest"
 "dnf:tree" = "latest"
 "dnf:rlwrap" = "latest"
+"dnf:sqlite" = "latest"
 "dnf:util-linux" = "latest"
 "dnf:brave-origin" = "latest"
 "dnf:1password" = { os = "linux/x64" }

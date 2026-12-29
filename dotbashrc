@@ -190,6 +190,70 @@ nmux() {
   fi
 }
 
+# rank files by how well their content matches a phrase or idea, best first.
+# Scores each paragraph (SQLite FTS5: BM25 + word stems), keeps the best one per
+# file. DS_GLOB sets the file type. In a pipe, prints the list; else opens fzf.
+# Needs rg and sqlite3. fzf and bat (batcat on Debian) are optional.
+# LIMIT -1 stops SQLite from flattening the subquery, which breaks bm25();
+# AS MATERIALIZED does the same but needs SQLite 3.35 (AlmaLinux 9 has 3.34).
+ds() {
+  local query hits pick file line tool
+
+  for tool in rg sqlite3; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+      echo "ds: $tool not found" >&2
+      return 127
+    fi
+  done
+
+  # words only, minus filler, joined with OR; keep the filler if nothing else is left
+  query=$(printf '%s\n' "$*" | tr -cs '[:alnum:]' '\n' | awk '
+    BEGIN { n = split("a an and are as at be by can do does for from how i in is it its of on or s t that the this to was we what when where which who why with you", w, " ")
+            for (i = 1; i <= n; i++) stop[w[i]] = 1 }
+    $0 == "" { next }
+    { term = "\"" $0 "\""; all = all (all == "" ? "" : " OR ") term }
+    !(tolower($0) in stop) { kept = kept (kept == "" ? "" : " OR ") term }
+    END { print (kept != "" ? kept : all) }')
+  if [ -z "$query" ]; then
+    echo "Usage: ds <words...>" >&2
+    return 2
+  fi
+
+  # awk emits one record per paragraph: file, line, nearest heading, text
+  hits=$(rg --files -0 -g "${DS_GLOB:-*.md}" ./ | LC_ALL=C xargs -0 awk '
+      function flush() { if (text != "") printf "%s\037%d\037%s\037%s\036", file, start, head, text; text = "" }
+      FNR == 1 { flush(); file = FILENAME; head = "" }
+      { gsub(/[\036\037\t\r ]+/, " ") }
+      /^#+ / { flush(); head = $0 }
+      /^ *$/ { flush(); next }
+      { if (text == "") start = FNR; text = text $0 " " }
+      END { flush() }' |
+    sqlite3 -init /dev/null -batch :memory: \
+      "CREATE VIRTUAL TABLE p USING fts5(file, line UNINDEXED, head, body, tokenize='porter unicode61');" \
+      ".mode ascii" ".import /dev/stdin p" ".mode list" '.separator "\t" "\n"' \
+      "WITH hit AS (
+         SELECT file, line, -bm25(p, 2.0, 0, 2.0, 1.0) AS score, snippet(p, 3, '[', ']', '...', 20) AS snip
+         FROM p WHERE p MATCH '$query' LIMIT -1)
+       SELECT printf('%.2f', max(score)), substr(file, 3), line, snip
+       FROM hit GROUP BY file ORDER BY max(score) DESC;")
+  if [ -z "$hits" ]; then
+    echo "ds: no match" >&2
+    return 1
+  fi
+
+  if [ ! -t 1 ] || ! command -v fzf >/dev/null 2>&1; then
+    printf '%s\n' "$hits"
+    return
+  fi
+
+  pick=$(printf '%s\n' "$hits" | fzf --no-sort --layout=reverse --delimiter='\t' \
+    --preview='b=$(command -v bat || command -v batcat) && "$b" --color=always --style=numbers --highlight-line={3} -- {2} || cat -- {2}' \
+    --preview-window='down,60%,wrap,+{3}/3') || return
+  file=$(printf '%s\n' "$pick" | cut -f2)
+  line=$(printf '%s\n' "$pick" | cut -f3)
+  "${EDITOR:-vi}" "+$line" "$file"
+}
+
 # machine-specific settings, not tracked in git
 if [ -f ~/.bashrc.local ]; then
   . ~/.bashrc.local
