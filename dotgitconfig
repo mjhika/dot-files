@@ -1,24 +1,24 @@
 [pull]
-        rebase = true
+  rebase = true
 
 [includeIf "gitdir:~/Projects/work/"]
-        path = ~/Projects/work/.gitconfig
+  path = ~/Projects/work/.gitconfig
 [includeIf "gitdir:~/Projects/pers/"]
-        path = ~/Projects/pers/.gitconfig
+  path = ~/Projects/pers/.gitconfig
 
 [url "ssh://git@github.com/"]
-        insteadOf = https://github.com/
+  insteadOf = https://github.com/
 
 [alias]
-        lol = log --oneline --decorate
-        graph = log --oneline --graph --decorate
+  lol = log --oneline --decorate
+  graph = log --oneline --graph --decorate
 
 [grep]
-        lineNumber = true
-        patternType = perl
+  lineNumber = true
+  patternType = perl
 
 [init]
-        defaultBranch = master
+  defaultBranch = master
 
 [merge]
   ff = only
